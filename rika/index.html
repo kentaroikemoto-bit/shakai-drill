@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>小4理科 合格ドリル</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=BIZ+UDPGothic:wght@400;700&display=swap">
@@ -235,8 +235,8 @@ const poolNow=()=>allQ().filter(q=>!skipped(q)&&S.units.has(q.u)&&S.levels.has(q
 
 function buildSet(mode){
   if(mode==='review') return reviewList().slice(0,S.count);
-  const pool=mode==='fig'?allQ().filter(q=>!skipped(q)&&isFig(q)):mode==='calc'?allQ().filter(q=>!skipped(q)&&q.f==='計算'):poolNow();
-  const rv=pool.filter(inReview).sort((a,b)=>priority(b)-priority(a)).slice(0,Math.ceil(S.count*0.4));
+  const pool=mode==='new'?poolNow().filter(unseen):mode==='fig'?allQ().filter(q=>!skipped(q)&&isFig(q)):mode==='calc'?allQ().filter(q=>!skipped(q)&&q.f==='計算'):poolNow();
+  const rv=mode==='new'?[]:pool.filter(inReview).sort((a,b)=>priority(b)-priority(a)).slice(0,Math.ceil(S.count*0.4));
   const others=pool.filter(q=>!rv.includes(q));
   // まだ解いていない問題を先に使う
   const rest=shuffle(others.filter(unseen)).concat(shuffle(others.filter(q=>!unseen(q)))).slice(0,S.count-rv.length);
@@ -411,6 +411,7 @@ function home(){
     <h3>問題数</h3>
     <div class="chips">${[5,10,20].map(n=>`<button class="chip" id="n-${n}" data-count="${n}" aria-pressed="${S.count===n}">${n}問</button>`).join('')}</div>
     <div class="row"><button class="btn" data-act="start" ${pool.length?'':'disabled'}>スタート(対象 ${pool.length}問・未挑戦 ${left}問)</button></div>
+    <div class="row"><button class="btn ghost" data-act="new" ${left?'':'disabled'}>未挑戦の問題だけを解く(${left}問)</button></div>
     <p class="note">まだ解いていない問題から先に出します。復習待ちの問題は4割まで優先して混ぜます。習っていない問題は、問題の画面の「まだ習っていない」でとばせます。</p>
     <div class="row"><button class="btn ghost" data-act="fig">図の問題だけを解く(${allQ().filter(q=>!skipped(q)&&isFig(q)).length}問)</button><button class="btn ghost" data-act="calc">計算問題だけを解く(${allQ().filter(q=>!skipped(q)&&q.f==='計算').length}問)</button></div>
     ${Object.keys(store.skip).length?`<div class="row"><button class="btn ghost" data-act="skips" style="flex:0 0 auto">まだ習っていない問題(${Object.keys(store.skip).length}問)を見る</button></div>`:''}
@@ -517,9 +518,10 @@ app.addEventListener('click',e=>{
   const a=b.dataset.act;
   if(a==='start')start('normal');
   else if(a==='review')start('review');
+  else if(a==='new')start('new');
   else if(a==='fig')start('fig');
   else if(a==='calc')start('calc');
-  else if(a==='again')start(S.mode==='fig'||S.mode==='calc'?S.mode:'normal');
+  else if(a==='again')start(S.mode==='fig'||S.mode==='calc'||S.mode==='new'?S.mode:'normal');
   else if(a==='focus'){S.units=new Set(SAPIX.focus);S.levels=new Set(LEVELS);S.forms=new Set(FORMS);start('normal')}
   else if(a==='focusform'){S.units=new Set(UNITS);S.levels=new Set(LEVELS);S.forms=new Set(FORMS.filter(f=>f!=='知識'));start('normal')}
   else if(a==='next')next();
